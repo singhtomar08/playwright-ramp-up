@@ -30,6 +30,9 @@ test("Login to the sauce demo page", async ({ page }) => {
   await expect(loginButton).toBeVisible();
 
   await login(userCreds, page);
+  await expect(page).toHaveURL("https://www.saucedemo.com/inventory.html");
+
+
   const productsTitle = page.getByTestId("title");
   await expect(productsTitle).toHaveText("Products");
 });
@@ -58,15 +61,14 @@ test("Add backpack to cart and locate the elements", async ({ page }) => {
   const backpackAddToCart = backpackCard.getByRole("button", {
     name: "Add to cart",
   });
-  await expect(backpackAddToCart).toHaveText("Add to cart");
+  await expect(backpackAddToCart).toBeVisible();
 
   await backpackAddToCart.click();
 
   const backpackRemoveButton = backpackCard.getByRole("button", {
     name: "Remove",
   });
-  await expect(backpackRemoveButton).toHaveText("Remove");
-
+  await expect(backpackRemoveButton).toBeVisible();
   const cartBadge = cartLink.getByTestId("shopping-cart-badge");
   await expect(cartBadge).toHaveText("1");
 });
@@ -84,18 +86,23 @@ test("Check the inventory item price, continue shopping and checkout buttons", a
   await backpackAddToCart.click();
   const cartLink = page.getByTestId("shopping-cart-link");
   await cartLink.click();
+  await expect(page).toHaveURL("https://www.saucedemo.com/cart.html");
 
-  const inventoryItem = page
-    .getByTestId("inventory-item")
-    .filter({ hasText: "Sauce Labs Backpack" });
-  const itemPrice = inventoryItem.getByTestId("inventory-item-price");
+  const cartItems = page.getByTestId("inventory-item");
+  await expect(cartItems).toHaveCount(1);
+
+  const cartItemName = cartItems.getByTestId("inventory-item-name");
+  await expect(cartItemName).toHaveText(["Sauce Labs Backpack"]);
+
+  const backpackRow = cartItems.filter({ hasText: "Sauce Labs Backpack" });
+  const itemPrice = backpackRow.getByTestId("inventory-item-price");
   await expect(itemPrice).toHaveText("$29.99");
 
   const continueShoppingButton = page.getByRole("button", {
     name: "Continue Shopping",
   });
-  await expect(continueShoppingButton).toHaveText("Continue Shopping");
+  await expect(continueShoppingButton).toBeVisible();
 
   const checkoutButton = page.getByRole("button", { name: "Checkout" });
-  await expect(checkoutButton).toHaveText("Checkout");
+  await expect(checkoutButton).toBeVisible();
 });

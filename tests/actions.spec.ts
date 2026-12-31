@@ -15,6 +15,7 @@ test("Verify checkbox states", async ({ page }) => {
   const checkboxes = page.getByRole("checkbox");
   await expect(checkboxes).toHaveCount(2);
 
+  // The checkboxes have no accessible names, so they're selected by position.
   const firstCheckbox = checkboxes.nth(0);
   const secondCheckbox = checkboxes.nth(1);
 
@@ -37,7 +38,7 @@ test("Verify dropdown option selection", async ({ page }) => {
 
   await expect(page).toHaveURL(`${baseUrl}/dropdown`);
 
-  const dropdownMenu = page.locator("#dropdown");
+  const dropdownMenu = page.getByRole("combobox");
   await expect(dropdownMenu).toBeVisible();
 
   await expect(dropdownMenu).toHaveValue("");
@@ -55,7 +56,7 @@ test("Verify file upload", async ({ page }) => {
 
   await expect(page).toHaveURL(`${baseUrl}/upload`);
 
-  const fileUploadButton = page.getByRole("button", { name: "file" });
+  const fileUploadButton = page.getByRole("button", { name: "Choose File" });
   await expect(fileUploadButton).toBeVisible();
 
   const submitButton = page.getByRole("button", { name: "Upload" });
@@ -67,8 +68,8 @@ test("Verify file upload", async ({ page }) => {
   const messageHeader = page.getByRole("heading", { name: "File Uploaded!" });
   await expect(messageHeader).toBeVisible();
 
-  const uploadedFileLabel = page.getByText("sample-upload.txt");
-  await expect(uploadedFileLabel).toBeVisible();
+  const uploadedFiles = page.locator("#uploaded-files");
+  await expect(uploadedFiles).toHaveText("sample-upload.txt");
 });
 
 test("Verify dynamic loading page 1", async ({ page }) => {
@@ -87,10 +88,13 @@ test("Verify dynamic loading page 1", async ({ page }) => {
   const startButton = page.getByRole("button", { name: "Start" });
   await expect(startButton).toBeVisible();
 
+  const helloWorldElement = page.locator("#finish h4");
+  await expect(helloWorldElement).toHaveCount(1); // following checks that the element is preset
+  await expect(helloWorldElement).toBeHidden(); // but not visible on the page
+
   await startButton.click();
 
-  const helloWorldHeading = page.getByRole("heading", { name: "Hello World!" });
-  await expect(helloWorldHeading).toBeVisible({ timeout: 10000 });
+  await expect(helloWorldElement).toBeVisible({ timeout: 10000 }); // adding a timeout here as the button loads after 5 seconds which is the default auto wait for timeout in playwright
 });
 
 test("Verify dynamic loading page 2", async ({ page }) => {
@@ -109,8 +113,10 @@ test("Verify dynamic loading page 2", async ({ page }) => {
   const startButton = page.getByRole("button", { name: "Start" });
   await expect(startButton).toBeVisible();
 
+  const helloWorldElement = page.locator("#finish h4");
+  await expect(helloWorldElement).toHaveCount(0); // this checks that the element is not yet present on the page
+
   await startButton.click();
 
-  const helloWorldHeading = page.getByRole("heading", { name: "Hello World!" });
-  await expect(helloWorldHeading).toBeVisible({ timeout: 10000 });
+  await expect(helloWorldElement).toBeVisible({ timeout: 10000 }); // Text takes about 5s to appear, same as the default expect timeout, so allow 10s.
 });

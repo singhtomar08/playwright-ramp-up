@@ -22,7 +22,11 @@ test.beforeEach(async ({ page }) => {
 
 test("Add two todos in order", async ({ page }) => {
   await addTodos(page, todos);
+
+  const todoCounter = page.getByTestId("todo-count");
+
   await expect(page.getByTestId("todo-title")).toHaveText(todos);
+  await expect(todoCounter).toHaveText("2 items left");
 });
 
 test("Mark one todo as complete, leaves the other one as active", async ({
@@ -30,21 +34,32 @@ test("Mark one todo as complete, leaves the other one as active", async ({
 }) => {
   await addTodos(page, todos);
 
+  const todoCounter = page.getByTestId("todo-count");
+  await expect(todoCounter).toHaveText("2 items left");
+
   const todoRows = page.getByTestId("todo-item");
   const firstRow = todoRows.nth(0);
   const secondRow = todoRows.nth(1);
   const firstTodoCheckbox = firstRow.getByRole("checkbox");
+  const secondCheckbox = secondRow.getByRole("checkbox");
 
   await firstTodoCheckbox.check();
 
-  await expect(firstRow).toContainClass("completed");
-  await expect(secondRow).not.toContainClass("completed");
+  // Soft: these check separate effects of completing a todo, so report every failure in one run.
+  await expect.soft(firstRow).toContainClass("completed");
+  await expect.soft(firstTodoCheckbox).toBeChecked();
+  await expect.soft(secondRow).not.toContainClass("completed");
+  await expect.soft(secondCheckbox).not.toBeChecked();
+  await expect.soft(todoCounter).toHaveText("1 item left");
 });
 
 test("Deleting a todo from the list, shows only the remaining one", async ({
   page,
 }) => {
   await addTodos(page, todos);
+
+  const todoCounter = page.getByTestId("todo-count");
+  await expect(todoCounter).toHaveText("2 items left");
 
   const todoRows = page.getByTestId("todo-item");
   const firstRow = todoRows.nth(0);
@@ -54,6 +69,7 @@ test("Deleting a todo from the list, shows only the remaining one", async ({
   await deleteButton.click();
 
   await expect(page.getByTestId("todo-title")).toHaveText([todos[1]]);
+  await expect(todoCounter).toHaveText("1 item left");
 });
 
 test("Clicking on active and completed filters shows the correct todo", async ({
@@ -69,12 +85,16 @@ test("Clicking on active and completed filters shows the correct todo", async ({
 
   const activeFilterLink = page.getByRole("link", { name: "Active" });
   const completedFilterLink = page.getByRole("link", { name: "Completed" });
+  const allFilterLink = page.getByRole("link", { name: "All" });
 
   await activeFilterLink.click();
   await expect(page.getByTestId("todo-title")).toHaveText([todos[1]]);
 
   await completedFilterLink.click();
   await expect(page.getByTestId("todo-title")).toHaveText([todos[0]]);
+
+  await allFilterLink.click();
+  await expect(page.getByTestId("todo-title")).toHaveText(todos);
 });
 
 test("Edit a todo item in the list", async ({ page }) => {
